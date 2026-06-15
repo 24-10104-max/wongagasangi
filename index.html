@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스마트 푸드 랩 | 시중 완제품 원가 및 정밀 영양성분 분석기</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="background-decor">
+        <div class="glow-sphere sphere-1"></div>
+        <div class="glow-sphere sphere-2"></div>
+        <div class="glow-sphere sphere-3"></div>
+    </div>
+
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo">
+                <i class="fa-solid fa-flask-dietary brand-icon"></i>
+                <span class="brand-text">Smart Food Lab</span>
+            </div>
+            <p class="subtitle">시중 실제 판매 가공식품의 성분 정보 자동 로드 및 수정된 애트워터 칼로리·원가 분석 플랫폼</p>
+        </div>
+    </header>
+
+    <main class="app-container app-wide-layout">
+        <!-- Top Section: Market Product Search & Basic Info -->
+        <section class="input-panel glass-card full-width-card">
+            <div class="card-header">
+                <h2><i class="fa-solid fa-magnifying-glass text-cyan"></i> 분석할 시중 완제품 선택</h2>
+                <span class="badge">Step 1</span>
+            </div>
+            
+            <div class="market-selector-box">
+                <label for="market-product-select">시중 판매 식품 선택</label>
+                <div class="select-wrapper">
+                    <i class="fa-solid fa-cart-shopping select-icon"></i>
+                    <select id="market-product-select">
+                        <option value="">-- 아래에서 제품을 선택하면 성분 정보가 자동으로 로드됩니다 --</option>
+                        <option value="shin_ramen">농심 신라면 (120g봉지)</option>
+                        <option value="chocopie">오리온 초코파이 情 (1봉지 39g)</option>
+                        <option value="honey_butter">해태 허니버터칩 (60g봉지)</option>
+                        <option value="coke_zero">코카콜라 제로 (350ml캔)</option>
+                        <option value="cass_beer">OB 카스 프레시 맥주 (500ml캔)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card-header border-top">
+                <h2><i class="fa-solid fa-circle-info text-emerald"></i> 로드된 제품 규격 설정</h2>
+            </div>
+            
+            <div class="form-row-basic">
+                <div class="form-group col-4-val">
+                    <label for="product-name">제품명</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-tag input-icon"></i>
+                        <input type="text" id="product-name" placeholder="제품 선택 시 자동 입력" readonly>
+                    </div>
+                </div>
+                <div class="form-group col-4-val">
+                    <label for="total-weight">총 중량 / 내용량 (g 또는 ml)</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-weight-scale input-icon"></i>
+                        <input type="number" id="total-weight" min="1" placeholder="제품 선택 시 자동 입력" readonly>
+                    </div>
+                </div>
+                <div class="form-group col-4-val">
+                    <label for="target-price">시중 실제 판매가 (원)</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-won-sign input-icon"></i>
+                        <input type="number" id="target-price" min="0" placeholder="제품 선택 시 자동 입력" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-header border-top">
+                <h2><i class="fa-solid fa-table-list"></i> 자동 로드된 원재료 및 영양소 테이블</h2>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-add-row" style="display:none;">
+                        <i class="fa-solid fa-plus"></i> 새 재료 추가
+                    </button>
+                    <span class="badge">Step 2</span>
+                </div>
+            </div>
+            <p class="section-desc">완제품 제조에 사용된 주원료들의 추정 배합 비율 및 영양소가 일괄 적재되었습니다. 필요 시 수치를 미세 조절하여 변경 계산해볼 수 있습니다.</p>
+
+            <!-- Excel-style Table Container -->
+            <div class="table-responsive excel-table-container">
+                <table class="excel-table" id="excel-ingredients-table">
+                    <thead>
+                        <tr>
+                            <th class="col-preset-select">재료명</th>
+                            <th class="col-num">배합 비율 (%)</th>
+                            <th class="col-num">단가 (원/kg)</th>
+                            <th class="col-num">탄수화물 (g)</th>
+                            <th class="col-num">당류 (g)</th>
+                            <th class="col-num">식이섬유 (g)</th>
+                            <th class="col-num">당알코올 (g)</th>
+                            <th class="col-num">지방 (g)</th>
+                            <th class="col-num">포화지방 (g)</th>
+                            <th class="col-num">단백질 (g)</th>
+                            <th class="col-num">나트륨 (mg)</th>
+                            <th class="col-num">알코올 (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="excel-table-body">
+                        <!-- JavaScript를 통해 동적 행 생성 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="ratio-validator-bar">
+                <div class="progress-container">
+                    <div class="progress-bar" id="ratio-progress"></div>
+                </div>
+                <div class="ratio-text-wrapper">
+                    <span>총 비율 합계: <strong id="total-ratio-percentage">0%</strong></span>
+                    <span id="ratio-status-text" class="status-invalid">제품을 선택해 주세요.</span>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block btn-lg" id="btn-calculate" disabled>
+                <i class="fa-solid fa-calculator"></i> 시중 제품 분석 및 원가·칼로리 대시보드 생성
+            </button>
+        </section>
+
+        <!-- Bottom Section: Result Panel -->
+        <section class="result-panel full-width-card">
+            <!-- Initial Empty State -->
+            <div class="glass-card empty-state" id="result-empty-state">
+                <div class="empty-icon-wrapper">
+                    <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                <h3>완제품 분석 대기 중</h3>
+                <p>상단의 <strong>[분석할 시중 완제품 선택]</strong> 드롭다운 메뉴에서 원하시는 제품을 선택한 뒤 <strong>[시중 제품 분석 및 원가·칼로리 대시보드 생성]</strong> 버튼을 클릭해 주세요.</p>
+            </div>
+
+            <!-- Detailed Results Container (Hidden initially) -->
+            <div class="results-container" id="results-content" style="display: none;">
+                <!-- Navigation Tabs -->
+                <div class="tab-navigation">
+                    <button class="tab-btn active" data-tab="tab-dashboard">
+                        <i class="fa-solid fa-gauge"></i> 대시보드
+                    </button>
+                    <button class="tab-btn" data-tab="tab-cost">
+                        <i class="fa-solid fa-sack-dollar"></i> 원가 계산 상세 과정
+                    </button>
+                    <button class="tab-btn" data-tab="tab-nutrition">
+                        <i class="fa-solid fa-heart-pulse"></i> 영양성분표 & 칼로리 계산 공식
+                    </button>
+                </div>
+
+                <!-- Tab 1: Dashboard -->
+                <div class="tab-content active" id="tab-dashboard">
+                    <div class="dashboard-grid">
+                        <!-- Card 1: Cost Summary -->
+                        <div class="glass-card summary-card primary-gradient">
+                            <div class="summary-info">
+                                <span class="summary-label" id="label-cost-type">예상 제조원가</span>
+                                <h3 class="summary-val" id="summary-total-cost">0원</h3>
+                                <p class="summary-desc" id="summary-cost-margin-desc">(재료비 + 가공 및 포장비 포함)</p>
+                            </div>
+                            <div class="summary-icon-box">
+                                <i class="fa-solid fa-coins"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 2: Calorie Summary -->
+                        <div class="glass-card summary-card secondary-gradient">
+                            <div class="summary-info">
+                                <span class="summary-label">총 열량 (칼로리)</span>
+                                <h3 class="summary-val" id="summary-total-calories">0 kcal</h3>
+                                <p class="summary-desc" id="summary-calories-serving">총 내용량 기준</p>
+                            </div>
+                            <div class="summary-icon-box">
+                                <i class="fa-solid fa-fire"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Sub-sections -->
+                    <div class="dashboard-details-grid">
+                        <!-- Cost & Material Portion -->
+                        <div class="glass-card detail-sub-card">
+                            <h3><i class="fa-solid fa-chart-pie text-emerald"></i> 원재료별 예상 원가 비중</h3>
+                            <div class="chart-container">
+                                <canvas id="costShareChart"></canvas>
+                            </div>
+                            <div class="cost-summary-list" id="dashboard-cost-list">
+                                <!-- JS로 비용 리스트 삽입 -->
+                            </div>
+                        </div>
+
+                        <!-- Nutrient Balance -->
+                        <div class="glass-card detail-sub-card">
+                            <h3><i class="fa-solid fa-gauge-high text-cyan"></i> 영양 밸런스 및 영양 밀도</h3>
+                            <div class="score-container">
+                                <div class="gauge-wrapper">
+                                    <div class="gauge-body">
+                                        <div class="gauge-fill" id="density-gauge-fill"></div>
+                                        <div class="gauge-cover"><span id="density-score">0</span>점</div>
+                                    </div>
+                                </div>
+                                <div class="score-details">
+                                    <h4 id="density-grade">판정 중...</h4>
+                                    <p id="density-desc">칼로리 대비 필수 영양소 비율을 기반으로 평가합니다.</p>
+                                </div>
+                            </div>
+                            <div class="nutrient-summary-bars" id="dashboard-nutrient-bars">
+                                <!-- 주요 영양소 막대 그래프 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Cost Calculation Details -->
+                <div class="tab-content" id="tab-cost">
+                    <div class="glass-card">
+                        <div class="card-header border-bottom">
+                            <h3><i class="fa-solid fa-calculator text-emerald"></i> 원가 계산 과정 및 완제품 마진 분석</h3>
+                        </div>
+
+                        <!-- Cost Formulation Card -->
+                        <div class="formula-box">
+                            <h4><i class="fa-solid fa-square-root-variable"></i> 원재료비 및 제조경비 산출 공식</h4>
+                            <div class="math-formula">
+                                <div class="formula-line">
+                                    <span class="math-term text-emerald">총 제조원가</span> = 
+                                    <span class="math-term">총 원재료비</span> + 
+                                    <span class="math-term">포장비 (재료비의 10%)</span> + 
+                                    <span class="math-term">가공/공정경비 (재료비의 15%)</span>
+                                </div>
+                                <div class="formula-line">
+                                    <span class="math-term">개별 원재료비 계산</span> = 
+                                    <span class="math-term">총 중량(g)</span> &times; 
+                                    <span class="math-term">배합 비율(%)</span> &times; 
+                                    <span class="math-term">그램당 단가(원/g)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Detail Table -->
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>원재료명</th>
+                                        <th class="text-right">배합 비율 (추정)</th>
+                                        <th class="text-right">소요 중량(g)</th>
+                                        <th class="text-right">g당 도매 단가</th>
+                                        <th class="text-right">산출 계산 금액</th>
+                                        <th>계산식 적용 과정</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cost-detail-tbody">
+                                    <!-- JS로 원가 상세 테이블 행 동적 삽입 -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Margin Calculator Extension -->
+                        <div class="margin-calculator-box">
+                            <h4><i class="fa-solid fa-percent text-gold"></i> 완제품 유통 및 실제 마진율 분석</h4>
+                            <div class="margin-cards" id="margin-suggestions-grid">
+                                <!-- 마진율 카드 삽입 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Nutrition & Calorie Principle -->
+                <div class="tab-content" id="tab-nutrition">
+                    <div class="nutrition-layout-grid">
+                        <!-- Standard Nutrition Facts Label -->
+                        <div class="nutrition-label-container">
+                            <div class="nutrition-label">
+                                <h2 class="label-title">영양성분표</h2>
+                                <div class="label-info">
+                                    <span id="label-product-name">식품명</span>
+                                    <span id="label-product-weight">총 내용량 0g</span>
+                                </div>
+                                <div class="line-thick"></div>
+                                <div class="label-serving">
+                                    <strong>총 내용량당</strong> <span class="label-calories" id="label-calories-num">0 kcal</span>
+                                </div>
+                                <div class="line-medium"></div>
+                                <div class="label-header">
+                                    <span>영양성분명</span>
+                                    <span>함량</span>
+                                    <span>1일 기준치에 대한 비율 (%)</span>
+                                </div>
+                                <div class="line-thin"></div>
+                                
+                                <div class="nutrient-row">
+                                    <span><strong>나트륨</strong></span>
+                                    <span id="nut-sodium-val">0 mg</span>
+                                    <span id="nut-sodium-pct"><strong>0 %</strong></span>
+                                </div>
+                                <div class="line-thin"></div>
+                                <div class="nutrient-row">
+                                    <span><strong>탄수화물</strong></span>
+                                    <span id="nut-carbs-val">0 g</span>
+                                    <span id="nut-carbs-pct"><strong>0 %</strong></span>
+                                </div>
+                                <div class="nutrient-sub-row">
+                                    <span>당류</span>
+                                    <span id="nut-sugars-val">0 g</span>
+                                    <span id="nut-sugars-pct">0 %</span>
+                                </div>
+                                <div class="nutrient-sub-row">
+                                    <span>식이섬유</span>
+                                    <span id="nut-fiber-val">0 g</span>
+                                    <span id="nut-fiber-pct">0 %</span>
+                                </div>
+                                <div class="nutrient-sub-row">
+                                    <span>당알코올</span>
+                                    <span id="nut-sugaralcohol-val">0 g</span>
+                                    <span class="text-muted">-</span>
+                                </div>
+                                <div class="line-thin"></div>
+                                <div class="nutrient-row">
+                                    <span><strong>지방</strong></span>
+                                    <span id="nut-fat-val">0 g</span>
+                                    <span id="nut-fat-pct"><strong>0 %</strong></span>
+                                </div>
+                                <div class="nutrient-sub-row">
+                                    <span>포화지방</span>
+                                    <span id="nut-satfat-val">0 g</span>
+                                    <span id="nut-satfat-pct"><strong>0 %</strong></span>
+                                </div>
+                                <div class="nutrient-sub-row">
+                                    <span>트랜스지방</span>
+                                    <span id="nut-transfat-val">0 g</span>
+                                    <span class="text-muted">-</span>
+                                </div>
+                                <div class="line-thin"></div>
+                                <div class="nutrient-row">
+                                    <span><strong>단백질</strong></span>
+                                    <span id="nut-protein-val">0 g</span>
+                                    <span id="nut-protein-pct"><strong>0 %</strong></span>
+                                </div>
+                                <div class="line-thin"></div>
+                                <div class="nutrient-row optional-row" id="alcohol-row" style="display:none;">
+                                    <span>알코올 (에탄올)</span>
+                                    <span id="nut-alcohol-val">0 g</span>
+                                    <span class="text-muted">-</span>
+                                </div>
+                                <div class="line-thick"></div>
+                                <p class="label-footnote">* 1일 영양성분 기준치에 대한 비율(%)은 2,000kcal 기준이므로 개인의 필요 열량에 따라 다를 수 있습니다.</p>
+                            </div>
+                        </div>
+
+                        <!-- Calorie Calculation Principle Card -->
+                        <div class="calorie-principle-card glass-card">
+                            <div class="card-header border-bottom">
+                                <h3><i class="fa-solid fa-fire text-amber"></i> 수정된 애트워터 계수 칼로리 분석</h3>
+                            </div>
+                            <p class="section-desc">본 사이트는 제품의 성분 정보와 원재료에서 기인하는 **단질, 식이섬유, 대체당, 알코올**을 추출해 정밀한 환산 계수를 곱해 칼로리를 분석합니다.</p>
+
+                            <!-- Energy Coefficients Table -->
+                            <div class="coeff-table-wrapper">
+                                <h5>적용된 성분별 정밀 환산 에너지 계수</h5>
+                                <div class="coeff-grid">
+                                    <div class="coeff-item"><span class="coeff-name">단백질</span><span class="coeff-value bg-red">4 kcal/g</span></div>
+                                    <div class="coeff-item"><span class="coeff-name">지방</span><span class="coeff-value bg-orange">9 kcal/g</span></div>
+                                    <div class="coeff-item"><span class="coeff-name">순수당질 (탄수화물-식이섬유-당알코올)</span><span class="coeff-value bg-yellow">4 kcal/g</span></div>
+                                    <div class="coeff-item"><span class="coeff-name">식이섬유</span><span class="coeff-value bg-green">2 kcal/g</span></div>
+                                    <div class="coeff-item"><span class="coeff-name">당알코올(대체당)</span><span class="coeff-value bg-blue">0 kcal/g</span></div>
+                                    <div class="coeff-item"><span class="coeff-name">알코올 (주정)</span><span class="coeff-value bg-purple">7 kcal/g</span></div>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Formula Simulation Card -->
+                            <div class="formula-simulator">
+                                <h4><i class="fa-solid fa-gears"></i> 칼로리 산출 수식 및 대입 연산 과정</h4>
+                                <div class="interactive-formula-container" id="calorie-math-process">
+                                    <!-- JS로 동적 실시간 대입 수식 생성 -->
+                                </div>
+                            </div>
+
+                            <!-- Educational Info Box -->
+                            <div class="edu-info-box">
+                                <h4><i class="fa-solid fa-circle-info text-cyan"></i> 왜 칼로리가 단순 탄단지 곱셈과 다를까요?</h4>
+                                <p>예컨대 **제로콜라**는 감미료에 의한 단맛이 나지만 흡수율이 제로에 수렴해 열량이 `+ 0 kcal`로 가산됩니다. **맥주**는 탄수화물 대비 순수 에탄올 성분이 가지고 있는 `7 kcal/g`의 알코올 칼로리가 큰 비중을 차지합니다. 본 리포트는 이와 같이 시중 포장지에 적혀있는 칼로리가 도출된 물리적 이유와 수치 대입의 전 과정을 증명합니다.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>© 2026 Smart Food Lab. All rights reserved.</p>
+    </footer>
+</body>
+</html>
